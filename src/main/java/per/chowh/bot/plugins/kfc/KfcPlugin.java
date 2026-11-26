@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import per.chowh.bot.core.bot.domain.ChowhBot;
 import per.chowh.bot.core.event.message.AnyMessageEvent;
-import per.chowh.bot.core.event.message.GroupMessageEvent;
 import per.chowh.bot.core.permit.enums.PermissionEnum;
 import per.chowh.bot.core.registery.annotation.EventListener;
 import per.chowh.bot.core.utils.BasePlugin;
@@ -21,12 +20,12 @@ import per.chowh.bot.core.utils.MsgUtils;
 import per.chowh.bot.ext.dialogue.annotation.SessionDependOn;
 import per.chowh.bot.ext.dialogue.enums.SessionType;
 import per.chowh.bot.ext.distribute.MsgDistributeService;
-import per.chowh.bot.ext.filter.annotation.EventFilter;
 import per.chowh.bot.plugins.kfc.domain.KfcData;
 import per.chowh.bot.plugins.kfc.service.KfcDataService;
 import per.chowh.bot.utils.HttpProxyUtils;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -48,8 +47,8 @@ public class KfcPlugin extends BasePlugin {
 
 
     @EventListener(cmd = "kfcvme50", name = "随机kfc文案")
-    public void getKfcMsg(ChowhBot bot, GroupMessageEvent event) {
-        bot.sendGroupMsg(event.getGroupId(), getKfcMsg(), false);
+    public void getKfcMsg(ChowhBot bot, AnyMessageEvent event) {
+        bot.sendMsg(event, getKfcMsg(), false);
     }
 
     @EventListener(cmd = "增加kfc", name = "增加kfc文案", permit = PermissionEnum.ADMIN)
@@ -73,7 +72,8 @@ public class KfcPlugin extends BasePlugin {
         MsgBuilder builder = MsgBuilder.builder();
         for (ArrayMsg segment : segments) {
             if (segment.getType() == MsgTypeEnum.text) {
-                builder.text(ShiroUtils.escape2(segment.getStringData("text").replace("&", "&amp;")));
+                String text = KfcDateTemplate.normalize(segment.getStringData("text"));
+                builder.text(ShiroUtils.escape2(text.replace("&", "&amp;")));
             } else if (segment.getType() == MsgTypeEnum.image) {
                 String url = segment.getStringData("url");
                 if (url == null) {
@@ -108,7 +108,7 @@ public class KfcPlugin extends BasePlugin {
         if (kfcText == null || kfcText.isBlank()) {
             return "暂无 KFC 文案";
         }
-        return MsgUtils.parseTextImageMsg(kfcText);
+        return MsgUtils.parseTextImageMsg(KfcDateTemplate.render(kfcText, LocalDate.now()));
     }
 
 
