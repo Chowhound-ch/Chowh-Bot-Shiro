@@ -69,18 +69,12 @@ spring:
               endpoint: ${BOT_MCP_ENDPOINT:/mcp/}
 
   datasource:
-#    url: jdbc:mysql://${SERVER_IP}:3306/chowh_bot?useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-    url: jdbc:sqlite:${BOT_DB_FILE:bot.db}
-#    username: ${MYSQL_USERNAME}
-#    password: ${MYSQL_PASSWORD}
-    driver-class-name: org.sqlite.JDBC
+    url: jdbc:mysql://${MYSQL_SERVER}/chowh_bot?useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+#    url: jdbc:sqlite:${BOT_DB_FILE:bot.db}
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
+    driver-class-name: com.mysql.jdbc.Driver
   sql:
-    init:
-      # 初始化脚本在 DataSource 就绪后、依赖 SqlSessionFactory 的 Bean 之前执行
-      # 建表、建索引和旧数据兼容语句均可重复执行
-      mode: always
-      encoding: UTF-8
-      schema-locations: file:./config/db/*.sql
     hikari:
       maximum-pool-size: 10
       idle-timeout: 600000    # 10分钟
