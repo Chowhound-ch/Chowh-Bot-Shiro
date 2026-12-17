@@ -6,7 +6,7 @@
     <insert id="saveCategory">
         insert into data_dict_cat (cat_code, cat_name, create_time, modify_time)
         values (#{catCode}, #{catName}, #{now}, #{now})
-        on conflict (cat_code) do update
-        set cat_name = excluded.cat_name, modify_time = excluded.modify_time, is_delete = 0
+        on duplicate key update
+        cat_name = #{catName}, modify_time = #{now}, is_delete = 0
     </insert>
 </mapper>

@@ -20,7 +20,7 @@
         select <include refid="Base_Column_List"/>
         from kfc_data
         where is_delete = 0
-        order by random()
+        order by rand()
         limit 1
     </select>
 </mapper>
