@@ -95,7 +95,7 @@ public class ImagesMsgStorage {
                         .text("\n图片原地址：" + pixivImg.getUrls().getOriginal())
                         .build();
                 log.info("title:{},url:{}", pixivImg.getTitle(), pixivImg.getUrls().getOriginal());
-                msgList.add(string);
+                msgList.add(string);//
             }
             return msgList;
         }
