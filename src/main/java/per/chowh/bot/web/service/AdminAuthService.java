@@ -81,7 +81,7 @@ public class AdminAuthService {
                     || claims.getSubject() == null || claims.getId() == null || claims.getIssuedAt() == null) {
                 throw unauthorized();
             }
-            UUID.fromString(claims.getId());
+            UUID.fromString(claims.getId());//
             Long.parseLong(claims.getSubject());
         } catch (JwtException | IllegalArgumentException e) {
             throw unauthorized();
