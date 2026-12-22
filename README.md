@@ -2,23 +2,36 @@
 
 ### Docker 部署
 
-宿主机需要 Java 21、Docker 和 Docker Compose。项目在宿主机通过 Gradle Wrapper 构建，Dockerfile 负责准备 Java、Python 和 Playwright 浏览器运行环境。
+Jenkins 需要 Java 21、SSH、SCP 和 tar；NAS 需要 Docker 和 Docker Compose。Jenkins 源码管理先检出最新代码，构建脚本无需在 NAS 上执行 `git pull` 或 Gradle。
 
 在项目根目录执行：
 
 ```bash
-bash deploy.sh
+bash jenkins-deploy.sh
 ```
 
-脚本先执行 `sh ./gradlew --no-daemon bootJar`，再构建镜像、停止旧容器，将 JAR、依赖、默认配置和 `start.sh` 复制到 `app/`，最后重建并启动容器。更新时会清理旧依赖，已有配置和数据库会保留。
+`jenkins-deploy.sh` 先在 Jenkins 工作区执行 `build.sh`，由 Gradle Wrapper 打包，将 JAR、依赖、默认配置和 `start.sh` 写入 `./app`。然后打包传到 NAS 暂存目录，传输及校验成功后停止旧容器并更新部署文件。
 
-Compose 将 `./app` 挂载到容器的 `/app`，通过 `/bin/bash /app/start.sh` 启动。环境文件需放在 `app/config/.env.<profile>`（默认 profile 为 `dev`），数据库按 `BOT_DB_FILE` 配置放到对应位置。首次从旧部署迁移时，请先迁入这些文件。需要使用生产环境时，在 Compose 的 `environment` 中设置 `SPRING_PROFILES_ACTIVE=prod`。
+默认 SSH 配置为 `root@172.17.0.1`、密钥 `/var/jenkins_home/keys/id_rsa`，部署目录为 `/vol1/1000/docker/Chowh-Bot-Shiro`。需要调整时，可设置 `BOT_DEPLOY_HOST`、`BOT_DEPLOY_SSH_KEY`、`BOT_DEPLOY_DIR`。
 
-Dockerfile 会读取宿主机构建生成的 `build/libs/lib/` 来安装对应版本的 Playwright 浏览器，因此请通过 `deploy.sh` 完成构建和启动。
+NAS 的文件替换顺序：
 
-如果 Docker 在 `COPY build/libs/lib/` 处报 `not found`，请在服务器的项目根目录执行 `bash deploy.sh`。单独执行 `docker compose up --build` 不会运行宿主机 Gradle。若手动构建，先执行 `sh ./gradlew --no-daemon bootJar`，确认 `ls build/libs/lib/playwright-*.jar` 能找到文件，再执行 Docker 构建。
+1. 删除旧 `app/lib` 和 `app/config`，复制 Jenkins 生成的新目录、JAR 和启动脚本。
+2. 根目录 `config/` 存在时，将全部内容（含隐藏文件）覆盖到 `app/config/`。
+3. 根目录 `lib/` 存在时，将全部内容覆盖到 `app/lib/`。
+4. 更新 Dockerfile、Compose 和 `.dockerignore`，在 NAS 构建镜像。
 
-Docker 构建上下文需使用已完成打包的本地项目目录。直接以 Git 仓库 URL 构建时，仓库中不包含被 Git 忽略的 `build/` 产物。
+因此，环境文件应维护在 NAS 根目录的 `config/.env.<profile>` 中；只放在旧 `app/config` 中的文件会被清除。数据库、媒体等不在 `app/lib`、`app/config` 内的文件会保留。覆盖操作遇到同名文件时，以 NAS 根目录中的文件为准。
+
+当前保留启动命令为注释，脚本完成后容器不会自动启动。需要启动时，在 NAS 项目根目录执行：
+
+```bash
+docker compose up -d --no-build --force-recreate chowh-bot-shiro
+```
+
+Compose 将 `./app` 挂载到容器的 `/app`，通过 `/bin/bash /app/start.sh` 启动。默认 profile 为 `dev`；使用生产环境时，在 Compose 的 `environment` 中设置 `SPRING_PROFILES_ACTIVE=prod`。
+
+如果只需要本地构建产物，执行 `bash build.sh` 即可。Dockerfile 从 `app/lib/` 读取依赖来安装匹配版本的 Playwright 浏览器，Jenkins 无需运行 Docker。
 
 ### MCP 客户端
 

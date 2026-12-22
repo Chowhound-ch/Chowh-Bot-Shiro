@@ -31,7 +31,7 @@ RUN apt-get update && \
 
 FROM runtime-base AS runtime
 # 依赖由宿主机执行 Gradle Wrapper 生成，仅用于安装匹配版本的浏览器。
-COPY build/libs/lib/ /tmp/playwright-lib/
+COPY app/lib/ /tmp/playwright-lib/
 
 # 与项目依赖版本匹配的 Chromium 和系统库一并安装进镜像。
 # 宿主机的 ./app 提供应用文件，浏览器保存在挂载目录之外。
