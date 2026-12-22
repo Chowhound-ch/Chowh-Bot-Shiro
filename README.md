@@ -4,21 +4,21 @@
 
 Jenkins 需要 Java 21、SSH、SCP 和 tar；NAS 需要 Docker 和 Docker Compose。Jenkins 源码管理先检出最新代码，构建脚本无需在 NAS 上执行 `git pull` 或 Gradle。
 
-在项目根目录执行：
+在 Jenkins 的“执行 Shell”构建步骤中调用项目的构建脚本：
 
 ```bash
-bash jenkins-deploy.sh
+bash build.sh
 ```
 
-`jenkins-deploy.sh` 先在 Jenkins 工作区执行 `build.sh`，由 Gradle Wrapper 打包，将 JAR、依赖、默认配置和 `start.sh` 写入 `./app`。然后打包传到 NAS 暂存目录，传输及校验成功后停止旧容器并更新部署文件。
+完整部署逻辑直接配置在 Jenkins 的 Shell 构建步骤中，不额外维护部署脚本文件。先在 Jenkins 工作区执行 `build.sh`，由 Gradle Wrapper 打包，将 JAR、依赖、默认配置和 `start.sh` 写入 `./app`。然后打包传到 NAS 暂存目录，通过 SSH 在 NAS 执行校验、停止旧容器和文件替换。
 
-默认 SSH 配置为 `root@172.17.0.1`、密钥 `/var/jenkins_home/keys/id_rsa`，部署目录为 `/vol1/1000/docker/Chowh-Bot-Shiro`。需要调整时，可设置 `BOT_DEPLOY_HOST`、`BOT_DEPLOY_SSH_KEY`、`BOT_DEPLOY_DIR`。
+SSH 配置为 `root@172.17.0.1`、密钥 `/var/jenkins_home/keys/id_rsa`，部署目录为 `/vol1/1000/docker/Chowh-Bot-Shiro`。需要调整时，修改 Jenkins Shell 中的对应变量。
 
 NAS 的文件替换顺序：
 
 1. 删除旧 `app/lib` 和 `app/config`，复制 Jenkins 生成的新目录、JAR 和启动脚本。
-2. 根目录 `config/` 存在时，将全部内容（含隐藏文件）覆盖到 `app/config/`。
-3. 根目录 `lib/` 存在时，将全部内容覆盖到 `app/lib/`。
+2. 在 NAS 上判断 `/vol1/1000/docker/Chowh-Bot-Shiro/config/` 是否存在，存在时将全部内容（含隐藏文件）覆盖到 NAS 的 `app/config/`。
+3. 在 NAS 上判断 `/vol1/1000/docker/Chowh-Bot-Shiro/lib/` 是否存在，存在时将全部内容覆盖到 NAS 的 `app/lib/`。
 4. 更新 Dockerfile、Compose 和 `.dockerignore`，在 NAS 构建镜像。
 
 因此，环境文件应维护在 NAS 根目录的 `config/.env.<profile>` 中；只放在旧 `app/config` 中的文件会被清除。数据库、媒体等不在 `app/lib`、`app/config` 内的文件会保留。覆盖操作遇到同名文件时，以 NAS 根目录中的文件为准。
