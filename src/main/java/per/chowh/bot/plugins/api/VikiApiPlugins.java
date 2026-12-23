@@ -35,7 +35,7 @@ public class VikiApiPlugins {
     public static final String NEWS = "60s";
     public static final String MOYU = "moyu";
     private static final String MOYU_CALENDAR_API = "https://api.moyujidi.com/api/moyurili";
-    private static final int MAX_COVER_BYTES = 2 * 1024 * 1024;
+//    private static final int MAX_COVER_BYTES = 10 * 1024 * 1024;
 
     @Autowired
     private MsgDistributeService distributeService;
@@ -175,8 +175,8 @@ public class VikiApiPlugins {
             if (!response.isSuccessful() || type == null || !"image".equals(type.type())) {
                 return "";
             }
-            byte[] bytes = body.byteStream().readNBytes(MAX_COVER_BYTES + 1);
-            if (bytes.length > 0 && bytes.length <= MAX_COVER_BYTES) {
+            byte[] bytes = body.byteStream().readAllBytes();
+            if (bytes.length > 0) {
                 return "data:image/" + type.subtype() + ";base64," + Base64.getEncoder().encodeToString(bytes);
             }
         } catch (IOException | IllegalArgumentException e) {

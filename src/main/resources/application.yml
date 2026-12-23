@@ -73,7 +73,7 @@ spring:
 #    url: jdbc:sqlite:${BOT_DB_FILE:bot.db}
     username: ${MYSQL_USERNAME}
     password: ${MYSQL_PASSWORD}
-    driver-class-name: com.mysql.jdbc.Driver
+    driver-class-name: com.mysql.cj.jdbc.Driver
   sql:
     hikari:
       maximum-pool-size: 10
