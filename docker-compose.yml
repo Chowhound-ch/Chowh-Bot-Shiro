@@ -11,6 +11,8 @@ services:
       - "nas.com:172.173.0.2"
       - "wolves.vip:172.173.0.2"
       - "chowh.top:172.17.0.1"
+    ports:
+      - "8002:8002"
     networks: 
      napcat_network:  # 直接引用网络名
        ipv4_address: 172.173.0.30

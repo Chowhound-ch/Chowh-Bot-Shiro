@@ -40,7 +40,7 @@ public class KfcPlugin extends BasePlugin {
     @Autowired
     private KfcDataService kfcDataService;
 
-    @Scheduled(cron ="0 0 10 * * 4")
+    @Scheduled(cron ="5 0 10 * * 4")
     public void kfcMsgTimer() {
         distributeService.distributeMsg(getKfcMsg(), KFC);
     }
