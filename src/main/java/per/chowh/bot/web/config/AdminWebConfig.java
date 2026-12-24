@@ -35,6 +35,6 @@ public class AdminWebConfig implements WebMvcConfigurer {
                 request.setAttribute(AdminAuthService.SESSION_ATTRIBUTE, session);
                 return true;
             }
-        }).addPathPatterns("/api/admin/**");
+        }).addPathPatterns("/admin/**");
     }
 }

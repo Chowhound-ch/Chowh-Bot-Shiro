@@ -49,11 +49,12 @@ async function load() {
     } else if (section === 'dictionary') {
       categories.value = await request<Row[]>('/api/admin/categories')
       if (!categories.value.some(item => item.catCode === category.value)) category.value = String(categories.value[0]?.catCode ?? '')
-      rows.value = category.value ? await request<Row[]>('/api/admin/details?catCode=' + encodeURIComponent(category.value)) : []
+      rows.value = category.value ? await request<Row[]>(`/api/admin/details?catCode=${encodeURIComponent(category.value)}`) : []
       total.value = rows.value.length
     } else {
       if (section === 'subscriptions') flags.value = await request<Row[]>('/api/admin/details?catCode=EVENT_FLAG')
-      const result = await request<PageData>('/api/admin/' + section + '?' + new URLSearchParams({ page: String(page.value), keyword: keyword.value }))
+      const params = new URLSearchParams({ page: String(page.value), keyword: keyword.value })
+      const result = await request<PageData>(`/api/admin/${section}?${params}`)
       rows.value = result.records; total.value = result.total
       if (!rows.value.length && page.value > 1) { page.value--; await load() }
     }
@@ -74,7 +75,7 @@ async function save() {
     else if (section === 'dictionary') { path = 'details'; payload = { ...form.value, catCode: category.value } }
     else if (section === 'kfc') payload = { dataId: form.value.dataId ? Number(form.value.dataId) : null, kfcText: form.value.kfcText }
     else if (section === 'subscriptions') payload = { ...form.value, permitType: Number(form.value.permitType) }
-    await request('/api/admin/' + path, 'POST', payload)
+    await request(`/api/admin/${path}`, 'POST', payload)
     if (modal.value === 'category') category.value = form.value.catCode ?? ''
     modal.value = ''; success.value = '保存成功'; await load()
   } catch (e) { error.value = (e as Error).message }
@@ -84,7 +85,7 @@ async function remove(row: Row) {
   if (!window.confirm(section === 'kfc' ? '确认删除这条文案？' : '确认取消这项订阅？')) return
   saving.value = true
   try {
-    await request('/api/admin/' + section + '/' + (row.dataId ?? row.permitId), 'DELETE')
+    await request(`/api/admin/${section}/${row.dataId ?? row.permitId}`, 'DELETE')
     success.value = section === 'kfc' ? '文案已删除' : '订阅已取消'; await load()
   } catch (e) { error.value = (e as Error).message }
   finally { saving.value = false }

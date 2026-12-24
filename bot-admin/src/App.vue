@@ -21,7 +21,7 @@ async function login() {
   busy.value = true
   error.value = ''
   try {
-    const result = await request<Session>('/system/login', 'POST', { userId: userId.value, password: password.value })
+    const result = await request<Session>('/api/system/login', 'POST', { userId: userId.value, password: password.value })
     session.value = result
     setSession(result)
     password.value = ''

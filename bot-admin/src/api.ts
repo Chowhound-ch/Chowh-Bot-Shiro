@@ -14,7 +14,7 @@ export function setSession(session?: Session) {
   }
 }
 
-export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request<T>(path: `/api/${string}`, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     credentials: 'omit',

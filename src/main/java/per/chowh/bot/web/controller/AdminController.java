@@ -22,7 +22,7 @@ import per.chowh.bot.web.service.AdminAuthService;
 import java.util.*;
 
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/admin")
 @RequiredArgsConstructor
 public class AdminController {
     private final DataDictService dictionaries;

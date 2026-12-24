@@ -2,7 +2,13 @@
 
 Chowh Bot 管理控制台，包含运行概览、数据字典、KFC 文案、订阅管理和调用日志。
 
-先启动 Java 后端，再在本目录运行 `npm run dev`。Vite 将 `/api` 和 `/system` 代理到 `VITE_API_TARGET`，默认地址为 `http://localhost:8002`。
+先启动 Java 后端，再在本目录运行 `npm run dev`。前端请求统一以 `/api/` 开头。Vite 去掉首段 `/api` 后转发到 `VITE_API_TARGET`，默认地址为 `http://localhost:8002`。
+
+| 浏览器请求 | Java 后端接收 |
+| --- | --- |
+| `POST /api/system/login` | `POST /system/login` |
+| `GET /api/admin/session` | `GET /admin/session` |
+| `GET /api/admin/logs?page=1` | `GET /admin/logs?page=1` |
 
 可将本目录的 `.env.example` 复制为 `.env.development`，修改后重启 Vite。地址只填写协议、主机和端口。请勿在 `VITE_` 变量中存放密钥。
 
@@ -12,7 +18,7 @@ Chowh Bot 管理控制台，包含运行概览、数据字典、KFC 文案、订
 
 使用数据库 `user` 表里已有的管理员或群主账号登录，QQ 号对应 `user_id`，密码对应 `password`，角色 `role` 为 3 或 5。未设置密码的账号需要先设置密码。
 
-`npm run build` 执行类型检查并生成 `dist/`。Vite 的代理配置不会随静态文件部署。生产环境由 Nginx 等 Web 服务器将同域的 `/api/` 和 `/system/` 转发到 Java 后端，保留原路径和 `Authorization` 请求头。
+`npm run build` 执行类型检查并生成 `dist/`。部署静态文件后，需在 Lucky 或 Nginx 中配置同样的重写规则。优先匹配 `/api/`，将路径开头的 `^/api/` 替换为 `/`，再转发到 Java 后端。保留请求方法、请求体、查询参数和 `Authorization` 请求头。若代理已自动剥离前缀，无需重复重写。
 
 后台使用 JWT Bearer Token，前端将 Token 保存在 `sessionStorage` 中。Redis 以 `chowh:admin:session:<Token ID>` 保存会话，JWT 和 Redis 会话默认 30 分钟到期，退出登录时删除对应 Redis 记录。后端需要配置 Redis 连接及 `BOT_JWT_SECRET`，密钥为至少 32 字节随机数的 Base64 编码，有效期可通过 `BOT_JWT_TOKEN_TTL` 调整。开发环境已在 `config/.env.dev` 中配置独立随机密钥。
 

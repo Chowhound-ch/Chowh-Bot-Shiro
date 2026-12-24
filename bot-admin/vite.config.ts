@@ -12,8 +12,11 @@ export default defineConfig(({ mode }) => {
   return {
     server: {
       proxy: {
-        '/api': target,
-        '/system': target,
+        '/api/': {
+          target,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\//, '/'),
+        },
       },
     },
     plugins: [vue(), vueDevTools()],
