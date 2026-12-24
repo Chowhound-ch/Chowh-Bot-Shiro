@@ -105,3 +105,11 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
       id-type: auto
+management:
+  endpoints:
+    web:
+      exposure:
+        include: quartz
+  endpoint:
+    quartz:
+      enabled: true

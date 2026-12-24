@@ -42,6 +42,7 @@ dependencies {
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
     implementation("org.springframework.boot:spring-boot-starter-quartz")
     implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.ai:spring-ai-starter-mcp-client")
     implementation("io.minio:minio:9.0.2")
     // https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-freemarker

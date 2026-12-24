@@ -1,20 +1,28 @@
 package per.chowh.bot.plugins.api;
 
-import cn.hutool.core.util.StrUtil;
+import cn.hutool.core.date.DateUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.MediaType;
 import okhttp3.Response;
-import per.chowh.bot.common.constants.Constants;
-import per.chowh.bot.core.event.message.GroupMessageEvent;
-import per.chowh.bot.utils.*;
-import tools.jackson.databind.JsonNode;
-import org.springframework.beans.factory.annotation.Autowired;
+import okhttp3.ResponseBody;
+import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import per.chowh.bot.common.constants.Constants;
 import per.chowh.bot.core.bot.domain.ChowhBot;
+import per.chowh.bot.core.event.message.GroupMessageEvent;
 import per.chowh.bot.core.registery.annotation.EventListener;
 import per.chowh.bot.core.utils.MsgBuilder;
 import per.chowh.bot.ext.distribute.MsgDistributeService;
-import per.chowh.bot.plugins.api.entity.EpicFreeGameInfo;
+import per.chowh.bot.plugins.api.domain.EpicFreeGameInfo;
+import per.chowh.bot.plugins.api.service.EpicFreeGameInfoService;
+import per.chowh.bot.utils.DateUtils;
+import per.chowh.bot.utils.FreeMarkerUtils;
+import per.chowh.bot.utils.HttpUtils;
+import per.chowh.bot.utils.JacksonUtil;
+import per.chowh.bot.utils.PlaywrightScreenshot;
+import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -25,89 +33,21 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * @author : Chowhound
- * @since : 2025/11/24 - 15:20
+ * Epic 周免
+ * @author Chowhound
  */
 @Slf4j
 @Component
-public class VikiApiPlugins {
+@RequiredArgsConstructor
+public class EpicFreeGamePlugin {
     public static final String EPIC_FREE = "epic";
-    public static final String NEWS = "60s";
-    public static final String MOYU = "moyu";
-    private static final String MOYU_CALENDAR_API = "https://api.moyujidi.com/api/moyurili";
-//    private static final int MAX_COVER_BYTES = 10 * 1024 * 1024;
 
-    @Autowired
-    private MsgDistributeService distributeService;
+    private final MsgDistributeService distributeService;
+    private final EpicFreeGameInfoService epicFreeGameInfoService;
 
-    @Scheduled(cron ="0 30 8 * * ?")
-    public void getGroupTitle() throws IOException {
-        distributeService.distributeMsg(getTheNewsMsg(), NEWS);
-    }
-
-
-    @EventListener(cmd = NEWS, name = "60s读懂世界")
-    public void getGroupTitle(ChowhBot bot, GroupMessageEvent event) throws IOException {
-        bot.sendGroupMsg(event.getGroupId(), getTheNewsMsg(), false);
-    }
-
-    private String getTheNewsMsg() throws IOException {
-        //        byte[] bytes = HttpUtils.doGetBytes(BASE_API + "/60s?encoding=image-proxy");
-        JsonNode node = HttpProxyUtils.doGetJson(Constants.getVikiUrl() + "/v2/60s");
-        byte[] bytes = null;
-        if (node != null && !node.isEmpty()) {
-            int code = node.get("code").intValue();
-            if (code == 200) {
-                String url = node.get("data").get("image").asString();
-                try {
-                    bytes = HttpProxyUtils.doGetBytes(url);
-                } catch (Exception e) {
-                    log.error("60s读懂世界图片获取失败，使用文字版本", e);
-                    return node.get("data").asString();
-                }
-            }
-        }
-        if (bytes == null || bytes.length == 0) {
-            return "获取失败";
-        }
-        return new MsgBuilder()
-                .img(bytes)
-                .build();
-    }
-
-    @Scheduled(cron = "0 30 8 * * ?")
-    public void pushMoyuCalendar() throws IOException {
-        String message = getMoyuCalendarMsg();
-        if (!message.isEmpty()) {
-            distributeService.distributeMsg(message, MOYU);
-        }
-    }
-
-    @EventListener(cmd = "摸鱼", name = "摸鱼人日历")
-    public void getMoyuCalendar(ChowhBot bot, GroupMessageEvent event) throws IOException {
-        String message = getMoyuCalendarMsg();
-        bot.sendGroupMsg(event.getGroupId(), message.isEmpty() ? "摸鱼人日历获取失败" : message, false);
-    }
-
-    private String getMoyuCalendarMsg() throws IOException {
-        JsonNode data = HttpUtils.doGetJson(MOYU_CALENDAR_API);
-        if (data == null || data.path("code").asInt(-1) != 0) {
-            return "";
-        }
-        String imageUrl = data.get("data").get("url").asString("");
-        if (StrUtil.isBlank(imageUrl)) {
-            return "";
-        }
-        byte[] bytes = HttpUtils.doGetBytes(imageUrl);
-
-        return bytes.length == 0 ? "" : MsgBuilder.builder().img(bytes).build();
-    }
-
-
-    // epic周免
-    @Scheduled(cron ="0 0 10 * * 5")
-    public void getEpicWeekFree() throws IOException {
-        String message = getEpicWeekFreeMsg();
+    @Scheduled(cron = "0 0 10 * * ?")
+    public void pushEpicWeekFree() throws IOException {
+        String message = getEpicWeekFreeMsg(true);
         if (!message.isEmpty()) {
             distributeService.distributeMsg(message, EPIC_FREE);
         }
@@ -115,12 +55,11 @@ public class VikiApiPlugins {
 
     @EventListener(cmd = EPIC_FREE, name = "epic周免")
     public void getEpicWeekFree(ChowhBot bot, GroupMessageEvent event) throws IOException {
-        String message = getEpicWeekFreeMsg();
+        String message = getEpicWeekFreeMsg(false);
         bot.sendGroupMsg(event.getGroupId(), message.isEmpty() ? "查询失败" : message, false);
     }
 
-
-    private String getEpicWeekFreeMsg() throws IOException {
+    private String getEpicWeekFreeMsg(boolean requireStartToday) throws IOException {
         JsonNode node = HttpUtils.doGetJson(Constants.getVikiUrl() + "/v2/epic");
         if (node == null || node.path("code").asInt(0) != 200 || !node.path("data").isArray()) {
             return "";
@@ -130,7 +69,18 @@ public class VikiApiPlugins {
             return "";
         }
 
+        try {
+            epicFreeGameInfoService.saveNewGames(games);
+        } catch (DataAccessException e) {
+            log.warn("Epic 周免游戏入库失败", e);
+        }
+
         Date now = new Date();
+        if (requireStartToday && games.stream().noneMatch(game -> game != null
+                && game.getFreeStart() != null && DateUtil.isSameDay(game.getFreeStart(), now))) {
+            return "";
+        }
+
         List<Map<String, String>> current = new ArrayList<>();
         List<Map<String, String>> upcoming = new ArrayList<>();
         for (EpicFreeGameInfo game : games) {
@@ -170,8 +120,8 @@ public class VikiApiPlugins {
             return "";
         }
         try (Response response = HttpUtils.doGet(null, url, null)) {
-            var body = response.body();
-            var type = body.contentType();
+            ResponseBody body = response.body();
+            MediaType type = body.contentType();
             if (!response.isSuccessful() || type == null || !"image".equals(type.type())) {
                 return "";
             }
